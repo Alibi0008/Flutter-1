@@ -1,21 +1,34 @@
 import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import 'user.dart';
+import 'users_cache.dart';
+
+typedef UsersResult = ({List<User> items, bool fromCache});
 
 /// Screens ask for models and get models, or an [ApiException].
 class UserRepository {
-  UserRepository(this._api);
+  UserRepository(this._api, {UsersCache? cache})
+    : _cache = cache ?? UsersCache();
 
   final ApiClient _api;
+  final UsersCache _cache;
 
-  Future<List<User>> getAll() async {
-    final body = await _api.getJson('/users');
-    return _parse(
-      'users',
-      () => (body as List<dynamic>)
-          .map((e) => User.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+  Future<UsersResult> getAll() async {
+    try {
+      final body = await _api.getJson('/users');
+      final fresh = _parse(
+        'users',
+        () => (body as List<dynamic>)
+            .map((e) => User.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+      await _cache.save(fresh);
+      return (items: fresh, fromCache: false);
+    } on NoConnectionException {
+      final saved = await _cache.load();
+      if (saved == null) rethrow;
+      return (items: saved, fromCache: true);
+    }
   }
 
   Future<User> getById(int id) async {
@@ -26,7 +39,7 @@ class UserRepository {
     );
   }
 
-  /// POST /users, expects 201. The server adds the id (11 on this API).
+  /// POST /users, expects 201.
   Future<User> create(User draft) async {
     final json = draft.toJson()..remove('id');
     final body = await _api.postJson('/users', json);
@@ -36,8 +49,6 @@ class UserRepository {
     );
   }
 
-  /// A failed cast in fromJson is a TypeError; double.parse throws
-  /// FormatException. Both become one of our exceptions.
   T _parse<T>(String what, T Function() build) {
     try {
       return build();

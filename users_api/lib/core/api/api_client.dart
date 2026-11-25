@@ -6,23 +6,38 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/storage/secure_store.dart';
 import 'api_exception.dart';
 
 /// Knows http. Everything above it gets decoded JSON or an [ApiException].
 class ApiClient {
-  ApiClient(this._client, {this.host = 'jsonplaceholder.typicode.com'});
+  ApiClient(
+    this._client, {
+    this.host = 'jsonplaceholder.typicode.com',
+    this._store,
+  });
 
   final http.Client _client;
   final String host;
+  final SecureStore? _store;
 
   static const _timeout = Duration(seconds: 10);
 
-  /// Headers in one place.
-  Map<String, String> get _headers => const {'Accept': 'application/json'};
+  /// Headers in one place — adds Authorization when a token is stored.
+  Future<Map<String, String>> get _headers async {
+    final base = {'Accept': 'application/json'};
+    if (_store != null) {
+      if (await _store.readToken() case final String t) {
+        base['Authorization'] = 'Bearer $t';
+      }
+    }
+    return base;
+  }
 
   Future<dynamic> getJson(String path, {Map<String, String>? query}) async {
     final r = await _send(
-      () => _client.get(Uri.https(host, path, query), headers: _headers),
+      () async =>
+          _client.get(Uri.https(host, path, query), headers: await _headers),
     );
     _check(r);
     return _decode(r);
@@ -33,10 +48,11 @@ class ApiClient {
     Object body, {
     int expectStatus = 201,
   }) async {
+    final h = await _headers;
     final r = await _send(
       () => _client.post(
         Uri.https(host, path),
-        headers: {..._headers, 'Content-Type': 'application/json'},
+        headers: {...h, 'Content-Type': 'application/json'},
         body: jsonEncode(body),
       ),
     );
@@ -64,13 +80,10 @@ class ApiClient {
     } on TimeoutException {
       throw const NoConnectionException();
     } on http.ClientException {
-      // package:http often wraps SocketException ("Failed host lookup")
-      // into ClientException, so the typo-host test needs this arm.
       throw const NoConnectionException();
     }
   }
 
-  /// Status first, body second: a 404 never reaches fromJson.
   void _check(http.Response r) {
     final s = r.statusCode;
     if (s == 401) throw const UnauthorizedException();

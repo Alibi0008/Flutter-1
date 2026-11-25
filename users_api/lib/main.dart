@@ -1,18 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/api/api_client.dart';
+import 'core/storage/secure_store.dart';
+import 'features/auth/auth_model.dart';
+import 'features/auth/login_screen.dart';
+import 'features/settings/settings_model.dart';
 import 'features/users/user_repository.dart';
 import 'features/users/users_model.dart';
 import 'features/users/users_screen.dart';
+import 'features/profile/profile_screen.dart';
 
-/// Composition root: the only place that says http.Client().
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // before any plugin
+
+  final prefs = SharedPreferencesAsync();
+  final dark = await prefs.getBool('darkMode') ?? false;
+  final city = await prefs.getString('cityFilter'); // String?
+
+  final store = const SecureStore();
+  final token = await store.readToken();
+
+  final api = ApiClient(http.Client(), store: store);
+
   runApp(
-    ChangeNotifierProvider(
-      create: (_) =>
-          UsersModel(UserRepository(ApiClient(http.Client())))..load(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => SettingsModel(prefs, dark: dark, city: city),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AuthModel(store, initialToken: token),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => UsersModel(UserRepository(api))..load(),
+        ),
+      ],
       child: const App(),
     ),
   );
@@ -22,9 +47,54 @@ class App extends StatelessWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Users API',
-    theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-    home: const UsersScreen(),
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsModel>();
+    final auth = context.watch<AuthModel>();
+
+    return MaterialApp(
+      title: 'Users API',
+      themeMode: settings.dark ? ThemeMode.dark : ThemeMode.light,
+      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.indigo,
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      home: auth.signedIn ? const MainScreen() : const LoginScreen(),
+    );
+  }
+}
+
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int _index = 0;
+
+  static const _pages = [UsersScreen(), ProfileScreen()];
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: _pages[_index],
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _index,
+      onDestinationSelected: (i) => setState(() => _index = i),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.people_outlined),
+          selectedIcon: Icon(Icons.people),
+          label: 'Users',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'Profile',
+        ),
+      ],
+    ),
   );
 }

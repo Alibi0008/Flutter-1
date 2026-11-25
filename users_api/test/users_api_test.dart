@@ -8,6 +8,7 @@ import 'package:users_api/core/api/api_client.dart';
 import 'package:users_api/core/api/api_exception.dart';
 import 'package:users_api/features/users/user.dart';
 import 'package:users_api/features/users/user_repository.dart';
+import 'package:users_api/features/users/users_cache.dart';
 
 const _user1 = r'''
 {"id":1,"name":"Leanne Graham","username":"Bret","email":"Sincere@april.biz",
@@ -17,8 +18,20 @@ const _user1 = r'''
 "company":{"name":"Romaguera-Crona","catchPhrase":"Multi-layered client-server neural-net","bs":"harness real-time e-markets"}}
 ''';
 
+class _MemoryCache extends UsersCache {
+  List<User>? _saved;
+
+  @override
+  Future<void> save(List<User> users) async {
+    _saved = users;
+  }
+
+  @override
+  Future<List<User>?> load() async => _saved;
+}
+
 UserRepository _repo(MockClientHandler h) =>
-    UserRepository(ApiClient(MockClient(h)));
+    UserRepository(ApiClient(MockClient(h)), cache: _MemoryCache());
 
 http.Response _json(String body, [int status = 200]) => http.Response(
   body,
@@ -55,7 +68,7 @@ void main() {
   group('UserRepository', () {
     test('getAll parses a list', () async {
       final repo = _repo((_) async => _json('[$_user1,$_user1]'));
-      expect((await repo.getAll()).length, 2);
+      expect((await repo.getAll()).items.length, 2);
     });
 
     test('404 -> NotFoundException before the body is read', () async {
