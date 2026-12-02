@@ -5,14 +5,22 @@ import 'users_cache.dart';
 
 typedef UsersResult = ({List<User> items, bool fromCache});
 
-/// Screens ask for models and get models, or an [ApiException].
-class UserRepository {
-  UserRepository(this._api, {UsersCache? cache})
+/// Contract for loading and creating users.
+abstract interface class UserRepository {
+  Future<UsersResult> getAll();
+  Future<User> getById(int id);
+  Future<User> create(User draft);
+}
+
+/// Real HTTP implementation backed by [ApiClient] and [UsersCache].
+class HttpUserRepository implements UserRepository {
+  HttpUserRepository(this._api, {UsersCache? cache})
     : _cache = cache ?? UsersCache();
 
   final ApiClient _api;
   final UsersCache _cache;
 
+  @override
   Future<UsersResult> getAll() async {
     try {
       final body = await _api.getJson('/users');
@@ -31,6 +39,7 @@ class UserRepository {
     }
   }
 
+  @override
   Future<User> getById(int id) async {
     final body = await _api.getJson('/users/$id');
     return _parse(
@@ -40,6 +49,7 @@ class UserRepository {
   }
 
   /// POST /users, expects 201.
+  @override
   Future<User> create(User draft) async {
     final json = draft.toJson()..remove('id');
     final body = await _api.postJson('/users', json);

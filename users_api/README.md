@@ -15,3 +15,21 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Quality Checklist (Practice 13)
+
+```text
+$ flutter analyze
+Analyzing users_api...
+No issues found!
+
+$ dart format .
+Formatted 25 files (0 changed) in 0.37 seconds.
+
+$ flutter test
+00:01 +14: All tests passed!
+
+$ bash tool/check_layers.sh
+(no output — 0 violations)
+```
+

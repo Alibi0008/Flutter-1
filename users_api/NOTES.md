@@ -34,3 +34,34 @@ Running `flutter pub outdated` after adding the packages shows that `http ^1.6.0
 ## Level 5: Permission on iOS
 
 On iOS there are two possible "No" answers before the system stops asking: the first tap shows the system dialog (the user can allow or deny); a second denial marks it as `permanentlyDenied` and the system will never show the dialog again. The fourth Photos permission state (beyond granted / denied / permanentlyDenied) is called **limited** — the user grants access to only some photos, not the full library.
+
+---
+
+# Practice 13 — Architecture & Testing Notes
+
+## Level 2: Why a model must not construct its own repository
+If `UsersModel` constructs `HttpUserRepository` directly inside its constructor, a unit test cannot pass `FakeUserRepository(fail: true)` — the very first `arrange` line cannot be written without hitting the real network or disk.
+
+## Level 4: Extracted `StatelessWidget` vs `_build...()` helper methods
+An extracted `StatelessWidget` can be `const`, gets its own `BuildContext` and rebuild scope, and appears by name in Flutter DevTools, whereas a `_build...()` method runs inside the parent's `build()` and forces the whole parent widget to rebuild.
+
+## Level 5: Annotated Stack Trace (`"lat": -37.3159` as `double` instead of `String`)
+
+```text
+type 'double' is not a subtype of type 'String' in type cast
+#0      new Geo.fromJson (package:users_api/features/users/user.dart:8:35)
+#1      new Address.fromJson (package:users_api/features/users/user.dart:38:14)
+#2      new User.fromJson (package:users_api/features/users/user.dart:103:24)
+#3      HttpUserRepository.getAll.<anonymous closure> (package:users_api/features/users/user_repository.dart:...)
+#4      HttpUserRepository._parse (package:users_api/features/users/user_repository.dart:...)
+<asynchronous suspension>
+#5      UsersModel.load (package:users_api/features/users/users_model.dart:21:22)
+<asynchronous suspension>
+```
+
+1. **Message:** `type 'double' is not a subtype of type 'String' in type cast` — Dart expected a `String` for `json['lat'] as String` (user 1, field `address.geo.lat`), but received `-37.3159` (`double`).
+2. **Your first frame:** `#0 new Geo.fromJson (package:users_api/features/users/user.dart:8:35)` — line 8, column 35 is the exact `as String` cast.
+3. **Path & `<asynchronous suspension>`:** `Geo.fromJson` → `Address.fromJson` → `User.fromJson` → `HttpUserRepository._parse` → `<asynchronous suspension>` → `UsersModel.load`.
+
+`#0` (`Geo.fromJson`) is the right place to throw because the JSON contract was violated (`lat` must be a string), and the wrong place to fix because `fromJson` should fail loudly while `HttpUserRepository._parse` translates `TypeError` into `BadResponseException` so the screen shows `GenericError` instead of crashing.
+

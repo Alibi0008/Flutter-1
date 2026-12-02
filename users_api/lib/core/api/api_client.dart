@@ -17,6 +17,12 @@ class ApiClient {
     this._store,
   });
 
+  ApiClient.live({
+    this.host = 'jsonplaceholder.typicode.com',
+    SecureStore? store,
+  }) : _client = http.Client(),
+       _store = store;
+
   final http.Client _client;
   final String host;
   final SecureStore? _store;
