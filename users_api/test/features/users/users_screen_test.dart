@@ -8,10 +8,11 @@ import '../../fakes/fake_user_repository.dart';
 
 void main() {
   testWidgets('shows the offline view and Retry', (tester) async {
-    final model = UsersModel(
-      FakeUserRepository(fail: true, delay: const Duration(milliseconds: 50)),
-    );
+    final repo = FakeUserRepository(fail: true);
+    final model = UsersModel(repo);
     await model.load();
+
+    repo.delay = const Duration(milliseconds: 50);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -29,6 +30,6 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 60));
   });
 }

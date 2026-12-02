@@ -7,7 +7,7 @@ class FakeUserRepository implements UserRepository {
   FakeUserRepository({this.fail = false, this.delay = Duration.zero});
 
   final bool fail;
-  final Duration delay;
+  Duration delay;
 
   static const _users = [
     User(
