@@ -65,3 +65,42 @@ type 'double' is not a subtype of type 'String' in type cast
 
 `#0` (`Geo.fromJson`) is the right place to throw because the JSON contract was violated (`lat` must be a string), and the wrong place to fix because `fromJson` should fail loudly while `HttpUserRepository._parse` translates `TypeError` into `BadResponseException` so the screen shows `GenericError` instead of crashing.
 
+---
+
+# Practice 14 — Ship It Notes
+
+## Level 1: Version (`1.0.1+2`)
+- **`1.0.1` (`versionName`):** human-readable semantic version (`MAJOR.MINOR.PATCH`) shown to users in the store and on the About screen.
+- **`+2` (`versionCode`):** strictly increasing integer read by Google Play / App Store. **This half (`versionCode`) must increase on every single upload**, or the store rejects the build even if `versionName` changed.
+
+## Level 2: Signing Key Security
+- **Backup location:** `C:\Users\toleg\upload-keystore.jks` (outside the git repo) — backed up separately off the laptop (cloud drive / external storage; password stored only in a password manager, never in git).
+- **Release APK certificate (`apksigner verify --print-certs releases/1.0.1+2/app-arm64-v8a-release.apk`):**
+  ```text
+  Signer #1 certificate DN: CN=Alibi, OU=MobileDev, O=Thenbhd, L=Almaty, ST=Almaty, C=KZ
+  Signer #1 certificate SHA-256 digest: 63b009a29bdd16a4e427bc6d134e7991363b8a983629cfff13bac9e9f930bb07
+  Signer #1 certificate SHA-1 digest: 577429114ffeb92aa36ab8540edd770252d17d19
+  ```
+  *(Note: AGP 8+ signs with APK Signature Scheme v2/v3 by default, so `apksigner verify --print-certs` verifies it; `keytool -printcert -jarfile` only reads v1 JAR signatures.)*
+- **If a classmate got your `.jks` + `applicationId`:** they could sign a malicious APK with `kz.thenbhd.users`, and Android would accept it as a valid update over your users' installed app (inheriting all local data, preferences, and secure storage).
+- **What Play App Signing changes:** Google holds the actual app signing key; your local `.jks` is only an *upload key*. If it is lost or leaked, you can ask Google Play Support to reset the upload key without losing the ability to update the app.
+- **Two commands to scrub a committed secret from git history:**
+  1. `git filter-repo --invert-paths --path android/key.properties` (or `bfg --delete-files key.properties`)
+  2. `git push --force --all` (and rotate/revoke the leaked key immediately, because git history once pushed must be treated as compromised).
+
+## Level 3: Runtime Developer Host Switch
+- **Why it cannot use `fromEnvironment`:** `String.fromEnvironment` is evaluated at **compile time** (`const`) and baked into the binary; it cannot be changed by a user or QA tester while the app is running.
+- **Why it must be behind `kDebugMode`:** in a release build, letting anyone redirect `API_HOST` to an arbitrary server would expose the `Authorization: Bearer` token to an attacker's host (and let users break the app).
+
+## Level 5: Release APK Size & Obfuscation Symbols
+- **APK sizes:**
+  - `app-debug.apk`: **93.7 MB** (`98,235,043` bytes)
+  - `app-arm64-v8a-release.apk` (`--split-per-abi --obfuscate`, R8 minification): **17.3 MB** (~81% smaller)
+  - `app-armeabi-v7a-release.apk`: **14.6 MB**, `app-x86_64-release.apk`: **18.7 MB**
+- **Without `build/symbols`:** a crash stack trace from an obfuscated release build contains only memory addresses and scrambled identifiers (e.g. `virt 00000000001a2b3c`), not Dart file names or line numbers.
+- **Command to turn it back into readable file names and line numbers:**
+  ```bash
+  flutter symbolize -i crash.txt -d releases/1.0.1+2/symbols/app.android-arm64.symbols
+  ```
+
+

@@ -1,9 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet permission required for release builds -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Camera permission for image_picker / permission_handler -->
     <uses-permission android:name="android.permission.CAMERA" />
 
     <application
-        android:label="users_api"
+        android:label="Users"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
