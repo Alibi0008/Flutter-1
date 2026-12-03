@@ -1,20 +1,31 @@
-# users_api
+# Users — a Flutter REST client
 
-A new Flutter project.
+A multi-screen Flutter client for browsing and creating users from a REST API, built to survive restarts, offline mode, and denied device permissions.
 
-## Getting Started
+| ![list](docs/list.png) | ![offline](docs/offline.png) |
+|---|---|
 
-This project is a starting point for a Flutter application.
+## Run it
+```bash
+flutter pub get
+flutter run --dart-define=USE_FAKES=true        # no network needed (demo mode)
+flutter run --dart-define-from-file=env/local.json
+flutter run --dart-define-from-file=env/prod.json
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
+```
+Release APK (`arm64`): see **Releases** → `v1.0.1` — install on any Android phone.
 
-A few resources to get you started if this is your first Flutter project:
+## Architecture (five lines)
+- `lib/features/<name>/` — screen, `ChangeNotifier`, repository, and `const` widgets per feature (`users`, `auth`, `settings`, `profile`)
+- `lib/core/api/` — `ApiClient`: `Uri.https`, 10 s timeout, `Authorization: Bearer` header, sealed `ApiException`
+- `UserRepository` behind an `abstract interface class` with `HttpUserRepository` and `FakeUserRepository` for tests and demo mode
+- Storage: `shared_preferences` (theme, city filter, avatar path), `flutter_secure_storage` (auth token), `Documents/users.json` (offline cache)
+- `flutter test`: **16 tests** — JSON models, `UsersModel`, `MockClient` HTTP/error mapping, `UsersScreen` widget test, and form validators
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Team
+| Area | Owner | Reviewer |
+|---|---|---|
+| Core API, Auth, Settings, Users, Profile, Release | Alibi (`Alibi0008`) | Course instructor |
 
 ## Quality Checklist (Practice 13)
 
@@ -24,29 +35,13 @@ Analyzing users_api...
 No issues found!
 
 $ dart format .
-Formatted 25 files (0 changed) in 0.37 seconds.
+Formatted 27 files (0 changed)
 
 $ flutter test
-00:01 +14: All tests passed!
+00:01 +16: All tests passed!
 
 $ bash tool/check_layers.sh
 (no output — 0 violations)
-```
-
-## Environments & Run / Build Commands (Practice 14)
-
-```bash
-# 1. Default (local, jsonplaceholder.typicode.com)
-flutter run
-
-# 2. Offline demo mode (no network, FakeUserRepository)
-flutter run --dart-define=USE_FAKES=true
-
-# 3. Local environment file
-flutter run --dart-define-from-file=env/local.json
-
-# 4. Production release APK (signed, split-per-abi, obfuscated + symbols)
-flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
 ```
 
 ## Pre-Release Checklist (14 Boxes — Practice 14)
@@ -65,5 +60,3 @@ flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build
 - [x] 12. Obfuscated `app-arm64-v8a-release.apk` (17.3 MB) archived with `symbols/` in `releases/1.0.1+2/` + `.aab` built via `flutter build appbundle`
 - [x] 13. Quality gates green: `flutter analyze` (0 issues), `dart format .` (0 diffs), `flutter test` (+14 passed), `tool/check_layers.sh` (0 violations)
 - [ ] 14. Installed `app-arm64-v8a-release.apk` on a real phone over mobile data & published GitHub Release `v1.0.1` (`screenshot_about_release.png`, `screenshot_release_page.png` — pending manual screenshots)
-
-

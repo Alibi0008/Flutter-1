@@ -103,4 +103,30 @@ type 'double' is not a subtype of type 'String' in type cast
   flutter symbolize -i crash.txt -d releases/1.0.1+2/symbols/app.android-arm64.symbols
   ```
 
+---
+
+# Practice 15 — Interview Day Notes
+
+## Level 1: Ninety Seconds on GitHub
+- **Contribution graph observation:** If a repository's last two months show only one giant green square (a single final push), a reviewer concludes the work was dumped at the deadline (or copied) rather than built iteratively with working commits. Spreading commits per feature/level makes `git log --oneline` readable like a development plan.
+- **My 90-second self-review (incognito):**
+  - *Visible immediately:* repo tree (`lib/core`, `lib/features`, `test/`), README run commands including `USE_FAKES=true`, architecture summary, test count (14+ tests), and signed `v1.0.1` APK release.
+  - *Still to polish on GitHub UI:* ensure profile bio (`Flutter developer · KBTU · 2026`), photo, 2 pinned repos, and 3 repo topics (`flutter`, `dart`, `provider`) are set.
+- **Classmate 90-second review (3 sentences):** *(fill after reviewing a classmate's profile in class)*
+
+## Level 2: CV Feedback (`docs/cv.pdf`)
+- **Reviewer 1 (developer) — "What would you ask me first?":** *(fill after sharing `docs/cv.pdf`)*
+- **Reviewer 2 (non-developer) — "What would you ask me first?":** *(fill after sharing `docs/cv.pdf`)*
+
+## Level 3: Voice Recording Notes (5 Questions)
+- Two things to improve after listening to the recording: *(e.g. cut filler words, keep every answer strictly to 3 sentences under 40 seconds)*
+
+## Level 4: Three Live-Coding Warm-Ups (`warmups/`)
+- **Warm-up 1 (`warmups/warmup1_counter/main.dart`):** Two-screen counter with `CounterModel extends ChangeNotifier`, `ChangeNotifierProvider` above `MaterialApp`, `watch` in `build`, `read` in `onPressed`.
+- **Warm-up 2 (`warmups/warmup2_states/main.dart`):** `ItemsRepository` interface + `FakeItemsRepository`, `sealed class ItemsState` with 4 branches (`loading`, `error + Retry`, `empty`, `data`), constructor-injected `ItemsModel` with no `mounted`.
+  - *Attempt 1 time:* ___ min · *Attempt 2 time (2 days later):* ___ min · *Difference:* ___ min.
+- **Warm-up 3 (`warmups/warmup3_form/main.dart` + `test/warmups/warmup3_validators_test.dart`):** Two-field `Form` + `GlobalKey<FormState>`, disposed `TextEditingController`s, and pure validator functions covered by unit tests.
+- **Minute-18 wrap-up line for an interviewer:** *"The core flow is running and tested; next I would extract the form submission into a `ChangeNotifier` and add a widget test for the error banner — would you like me to start?"*
+
+
 
