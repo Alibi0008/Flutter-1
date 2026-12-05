@@ -1,0 +1,7 @@
+{
+  "ENV_NAME": "prod",
+  "USE_FAKES": false,
+  "CATALOGUE_HOST": "api.tvmaze.com",
+  "WATCHLIST_HOST": "67a000000000000000000000.mockapi.io",
+  "WATCHLIST_BASE_PATH": "/api/v1"
+}
